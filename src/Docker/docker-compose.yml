@@ -1,0 +1,102 @@
+version: "3.9"
+
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: Docker/Dockerfile
+    container_name: ai-observability-api
+    ports:
+      - "8080:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      AI_OBSERVABILITY_Telemetry__OtlpEndpoint: http://otel-collector:4317
+      AI_OBSERVABILITY_Seq__Url: http://seq:5341
+      AI_OBSERVABILITY_ApplicationInsights__ConnectionString: ""
+      AI_OBSERVABILITY_AiProviders__OpenAI__ApiKey: ${OPENAI_API_KEY}
+      AI_OBSERVABILITY_AiProviders__Claude__ApiKey: ${ANTHROPIC_API_KEY}
+      AI_OBSERVABILITY_AiProviders__Gemini__ApiKey: ${GOOGLE_API_KEY}
+      AI_OBSERVABILITY_ConnectionStrings__Postgres: Host=postgres;Port=5432;Database=ai;Username=postgres;Password=postgres
+      AI_OBSERVABILITY_ConnectionStrings__Redis: redis:6379
+    depends_on:
+      - seq
+      - prometheus
+      - grafana
+      - postgres
+      - redis
+      - otel-collector
+    restart: unless-stopped
+
+  seq:
+    image: datalust/seq:latest
+    container_name: seq
+    ports:
+      - "5341:5341"
+      - "8081:80"
+    environment:
+      ACCEPT_EULA: Y
+    volumes:
+      - seq-data:/data
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ../Dashboards/Grafana:/var/lib/grafana/dashboards:ro
+      - ./grafana-provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: postgres
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ai
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:latest
+    container_name: otel-collector
+    command: ["--config=/etc/otel-collector.yaml"]
+    volumes:
+      - ./otel-collector.yaml:/etc/otel-collector.yaml:ro
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+    restart: unless-stopped
+
+volumes:
+  seq-data:
+  grafana-data:
+  postgres-data:

@@ -1,0 +1,79 @@
+groups:
+  - name: ai-latency
+    interval: 30s
+    rules:
+      - alert: GPTHighLatency
+        expr: histogram_quantile(0.95, sum(rate(ai_provider_latency_ms_bucket{provider="OpenAI"}[5m]))) > 5000
+        for: 5m
+        labels:
+          severity: warning
+          service: ai
+        annotations:
+          summary: "OpenAI p95 latency above 5s"
+          description: "OpenAI p95 latency is {{ $value }}ms for 5+ minutes"
+
+  - name: ai-errors
+    interval: 30s
+    rules:
+      - alert: HighErrorRate
+        expr: sum(rate(ai_provider_failures_total[5m])) / sum(rate(ai_provider_requests_total[5m])) * 100 > 10
+        for: 5m
+        labels:
+          severity: critical
+          service: ai
+        annotations:
+          summary: "AI provider error rate above 10%"
+          description: "{{ $value }}% of AI requests failing"
+
+      - alert: OpenAIUnavailable
+        expr: up{job="openai-health"} == 0 or ai_provider_failures_total{provider="OpenAI"} > on() rate(ai_provider_requests_total[5m])[5m] 0.9
+        for: 2m
+        labels:
+          severity: critical
+          provider: openai
+        annotations:
+          summary: "OpenAI appears unavailable"
+          description: "OpenAI has been failing 90%+ of requests for 2+ minutes"
+
+      - alert: OllamaOffline
+        expr: up{job="ollama-health"} == 0
+        for: 1m
+        labels:
+          severity: warning
+          provider: ollama
+        annotations:
+          summary: "Ollama is offline"
+          description: "Local Ollama instance unreachable"
+
+  - name: ai-tokens
+    interval: 1m
+    rules:
+      - alert: TokenUsageDoubles
+        expr: sum(rate(ai_total_tokens_total[10m])) > 2 * sum(rate(ai_total_tokens_total[10m] offset 1h)
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Token usage doubled vs trailing hour"
+          description: "Token rate at {{ $value }}/sec"
+
+      - alert: CostSpike
+        expr: increase(ai_cost_total[1h]) > 50
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Hourly AI cost exceeded $50"
+          description: "Past hour cost: ${{ $value }}"
+
+  - name: ai-embeddings
+    interval: 30s
+    rules:
+      - alert: EmbeddingApiDown
+        expr: rate(ai_embedding_requests_total[5m]) == 0 and rate(ai_provider_requests_total{operation="embedding"}[5m]) > 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Embedding API appears down"
+          description: "Embedding requests have stopped but traffic continues"

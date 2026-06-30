@@ -1,0 +1,46 @@
+{
+  "title": "AI Token Usage",
+  "uid": "ai-tokens",
+  "schemaVersion": 38,
+  "tags": ["ai", "tokens"],
+  "timezone": "browser",
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Tokens per Day",
+      "targets": [
+        { "expr": "sum(increase(ai_total_tokens_total[$__interval])) by (provider)", "legendFormat": "{{provider}}" }
+      ],
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 0 }
+    },
+    {
+      "id": 2,
+      "type": "piechart",
+      "title": "Tokens by Provider (24h)",
+      "targets": [
+        { "expr": "sum by (provider) (increase(ai_total_tokens_total[24h]))" }
+      ],
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 }
+    },
+    {
+      "id": 3,
+      "type": "bargauge",
+      "title": "Tokens by Model",
+      "targets": [
+        { "expr": "sum by (model) (increase(ai_total_tokens_total[24h]))" }
+      ],
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Prompt vs Completion",
+      "targets": [
+        { "expr": "sum(rate(ai_prompt_tokens_total[5m]))", "legendFormat": "prompt" },
+        { "expr": "sum(rate(ai_completion_tokens_total[5m]))", "legendFormat": "completion" }
+      ],
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 16 }
+    }
+  ]
+}

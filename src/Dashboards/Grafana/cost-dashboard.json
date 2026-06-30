@@ -1,0 +1,66 @@
+{
+  "title": "AI Cost Dashboard",
+  "uid": "ai-cost",
+  "schemaVersion": 38,
+  "tags": ["ai", "cost"],
+  "timezone": "browser",
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Today's Cost",
+      "targets": [
+        { "expr": "sum(increase(ai_cost_total[24h]))" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "currencyUSD" } },
+      "gridPos": { "h": 4, "w": 8, "x": 0, "y": 0 }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Monthly Cost",
+      "targets": [
+        { "expr": "sum(increase(ai_cost_total[30d]))" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "currencyUSD" } },
+      "gridPos": { "h": 4, "w": 8, "x": 8, "y": 0 }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Avg Cost / Request",
+      "targets": [
+        { "expr": "sum(rate(ai_cost_total[1h])) / sum(rate(ai_provider_requests_total[1h]))" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "currencyUSD" } },
+      "gridPos": { "h": 4, "w": 8, "x": 16, "y": 0 }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Daily Cost Trend",
+      "targets": [
+        { "expr": "sum by (provider) (increase(ai_cost_total[1d]))", "legendFormat": "{{provider}}" }
+      ],
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 4 }
+    },
+    {
+      "id": 5,
+      "type": "table",
+      "title": "Cost by Model (7d)",
+      "targets": [
+        { "expr": "topk(20, sum by (model, provider) (increase(ai_cost_total[7d])))" }
+      ],
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 12 }
+    },
+    {
+      "id": 6,
+      "type": "barchart",
+      "title": "Cost per Endpoint",
+      "targets": [
+        { "expr": "sum by (endpoint) (increase(ai_cost_total[7d]))" }
+      ],
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 12 }
+    }
+  ]
+}
